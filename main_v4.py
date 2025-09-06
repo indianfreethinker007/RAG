@@ -16,25 +16,40 @@ from deep_translator import GoogleTranslator
 # ---------------- Logging ----------------
 logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
 # ---------------- Document Loading ----------------
+
+
 def load_documents(folder):
     docs = []
     for root, _, files in os.walk(folder):
-        # 👇 Author is the folder name
         author = os.path.basename(root)
         logging.info(f"Loading documents for {author}...")
         for file in files:
             path = os.path.join(root, file)
             if file.endswith(".pdf"):
-                reader = PdfReader(path)
-                text = ""
-                for page in reader.pages:
-                    text += page.extract_text() + "\n"
-                docs.append((file, text, author))
+                try:
+                    reader = PdfReader(path)
+                    text = ""
+                    if reader.pages:  # ✅ ensure pages exist
+                        for page in reader.pages:
+                            try:
+                                text += page.extract_text() or ""
+                            except Exception as e:
+                                logging.warning(f"Failed to extract text from page in {file}: {e}")
+                    if text.strip():
+                        docs.append((file, text, author))
+                    else:
+                        logging.warning(f"No extractable text in {file}, skipping.")
+                except Exception as e:
+                    logging.error(f"Could not read PDF {file}: {e}")
             elif file.endswith(".txt"):
-                with open(path, "r", encoding="utf-8") as f:
-                    docs.append((file, f.read(), author))
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        docs.append((file, f.read(), author))
+                except Exception as e:
+                    logging.error(f"Could not read TXT {file}: {e}")
     logging.info(f"Loaded {len(docs)} documents from {folder} for {author}")
     return docs
+
 # ---------------- Embeddings ----------------
 class LlamaEmbedder:
     def __init__(self, model_path, n_threads=4, n_ctx=2048):
