@@ -1,0 +1,21 @@
+# Core  
+
+numpy>=1.24.0  
+
+faiss-cpu>=1.7.4  
+
+  
+
+  
+
+# PDF processing  
+
+PyPDF2>=3.0.0  
+
+  
+
+  
+
+# Progress bars & logging  
+
+tqdm>=4.66.1 
